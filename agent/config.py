@@ -15,14 +15,14 @@ BASE_BRANCH = "master"
 
 # Issues are read from the public upstream repo; branches and PRs go to the
 # private fork so the work stays private.
-UPSTREAM_REPO = "Starmel/OpenSuperWhisper"
-FORK_REPO = "Starmel/OpenSuperWhisper-private"
-FORK_REMOTE = "fork"
+UPSTREAM_REPO = "karangudha/WhisperWise"
+FORK_REPO = "karangudha/WhisperWise"
+FORK_REMOTE = "origin"
 
 # CA bundle used by aider's HTTP client (this Python build ships without one).
 CA_BUNDLE = "/etc/ssl/cert.pem"
 
-BUILD_APP_PATH = REPO_ROOT / "build" / "Build" / "Products" / "Debug" / "OpenSuperWhisper.app"
+BUILD_APP_PATH = REPO_ROOT / "build" / "Build" / "Products" / "Debug" / "WhisperWise.app"
 ISSUES_DIR = REPO_ROOT / "issues"
 LOG_DIR = AGENT_DIR / "logs"
 

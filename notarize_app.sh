@@ -2,13 +2,13 @@
 set -e
 
 # === Configuration Variables ===
-APP_NAME="OpenSuperWhisper"                                   
-APP_PATH="./build/Build/Products/Release/OpenSuperWhisper.app"                        
-ZIP_PATH="./build/OpenSuperWhisper.zip"                        
-BUNDLE_ID="ru.starmel.OpenSuperWhisper"                       
-KEYCHAIN_PROFILE="Slava"
+APP_NAME="WhisperWise"
+APP_PATH="./build/Build/Products/Release/WhisperWise.app"
+ZIP_PATH="./build/WhisperWise.zip"
+BUNDLE_ID="com.karangudha.WhisperWise"
+KEYCHAIN_PROFILE="${NOTARYTOOL_PROFILE:-WhisperWise}"
 CODE_SIGN_IDENTITY="${1}"
-DEVELOPMENT_TEAM="8LLDD7HWZK"
+DEVELOPMENT_TEAM="JZ6VV783RN"
 
 rm -rf libwhisper/build
 cmake -G Xcode -B libwhisper/build -S libwhisper

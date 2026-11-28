@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520">
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071c2a"/><stop offset="1" stop-color="#11263a"/></linearGradient>
+ <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#311b4a"/><stop offset="1" stop-color="#171b3d"/></linearGradient>
+ <linearGradient id="ember" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff3dc"/><stop offset="1" stop-color="#ffd2a3"/></linearGradient>
+ <linearGradient id="cyan"><stop stop-color="#8cf7ec"/><stop offset="1" stop-color="#4ea8ff"/></linearGradient>
+ <linearGradient id="rose"><stop stop-color="#ffb6d7"/><stop offset="1" stop-color="#b995ff"/></linearGradient>
+ <linearGradient id="orange"><stop stop-color="#ff9a45"/><stop offset="1" stop-color="#dc4f35"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000" flood-opacity=".38"/></filter>
+</defs>
+<rect width="1200" height="520" rx="32" fill="#0c1017"/>
+<text x="55" y="56" fill="#f5f7ff" font-family="system-ui,sans-serif" font-size="27" font-weight="700">WHISPER W · THEME OPTIONS</text>
+<text x="55" y="85" fill="#969fb0" font-family="system-ui,sans-serif" font-size="15">Same compact waveform mark, three different moods</text>
+<rect x="35" y="112" width="360" height="370" rx="28" fill="#151a23" stroke="#28313c"/><rect x="420" y="112" width="360" height="370" rx="28" fill="#151a23" stroke="#28313c"/><rect x="805" y="112" width="360" height="370" rx="28" fill="#151a23" stroke="#28313c"/>
+<!-- Night Signal -->
+<g filter="url(#shadow)"><rect x="127" y="143" width="176" height="176" rx="50" fill="url(#night)" stroke="#25465a" stroke-width="2"/><path d="m153 202 17 62 20-45 18 30 18-62 18 77 21-62" fill="none" stroke="url(#cyan)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="277" cy="177" r="5" fill="#c1fff5"/></g>
+<text x="64" y="358" fill="#f3f6fa" font-family="system-ui,sans-serif" font-size="21" font-weight="700">01 · Night Signal</text><text x="64" y="389" fill="#a8b5c2" font-family="system-ui,sans-serif" font-size="15">Deep navy · electric aqua</text><text x="64" y="419" fill="#7d8b9b" font-family="system-ui,sans-serif" font-size="14">Focused, crisp, audio-tech feel</text>
+<!-- Aurora -->
+<g filter="url(#shadow)"><rect x="512" y="143" width="176" height="176" rx="50" fill="url(#aurora)" stroke="#49345f" stroke-width="2"/><path d="m538 202 17 62 20-45 18 30 18-62 18 77 21-62" fill="none" stroke="url(#rose)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="662" cy="177" r="5" fill="#ffe2f4"/></g>
+<text x="449" y="358" fill="#f3f6fa" font-family="system-ui,sans-serif" font-size="21" font-weight="700">02 · Soft Aurora</text><text x="449" y="389" fill="#b6aabf" font-family="system-ui,sans-serif" font-size="15">Plum · rose · lavender</text><text x="449" y="419" fill="#8c8199" font-family="system-ui,sans-serif" font-size="14">Warm, expressive, premium</text>
+<!-- Ember -->
+<g filter="url(#shadow)"><rect x="897" y="143" width="176" height="176" rx="50" fill="url(#ember)" stroke="#ffe1bd" stroke-width="2"/><path d="m923 202 17 62 20-45 18 30 18-62 18 77 21-62" fill="none" stroke="url(#orange)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1047" cy="177" r="5" fill="#b7442e"/></g>
+<text x="834" y="358" fill="#f3f6fa" font-family="system-ui,sans-serif" font-size="21" font-weight="700">03 · Warm Ember</text><text x="834" y="389" fill="#c2b9ad" font-family="system-ui,sans-serif" font-size="15">Soft cream · vivid orange</text><text x="834" y="419" fill="#958b80" font-family="system-ui,sans-serif" font-size="14">Distinctive, bright, approachable</text>
+</svg>

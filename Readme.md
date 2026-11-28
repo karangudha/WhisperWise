@@ -1,6 +1,6 @@
-# OpenSuperWhisper
+# WhisperWise
 
-OpenSuperWhisper is a macOS application that provides real-time audio transcription using the Whisper model. It offers a seamless way to record and transcribe audio with customizable settings and keyboard shortcuts.
+WhisperWise is a macOS application that provides real-time audio transcription using the Whisper model. It offers a seamless way to record and transcribe audio with customizable settings and keyboard shortcuts.
 
 <p align="center">
 <img src="docs/image.png" width="400" /> <img src="docs/image_indicator.png" width="400" />
@@ -25,7 +25,7 @@ brew update # Optional
 brew install opensuperwhisper
 ```
 
-Or from [GitHub releases page](https://github.com/Starmel/OpenSuperWhisper/releases).
+Or from [GitHub releases page](https://github.com/karangudha/WhisperWise/releases).
 
 ## Requirements
 
@@ -42,8 +42,8 @@ If you encounter any issues or have questions, please:
 
 To build locally, you'll need:
 
-    git clone git@github.com:Starmel/OpenSuperWhisper.git
-    cd OpenSuperWhisper
+    git clone https://github.com/karangudha/WhisperWise.git
+    cd WhisperWise
     git submodule update --init --recursive
     brew install cmake libomp rust ruby
     gem install xcpretty
@@ -59,15 +59,15 @@ Contributions are welcome! Please feel free to submit pull requests or create is
 ### Contribution TODO list
 
 - [ ] Streaming transcription
-- [ ] Custom dictionary / keyword boosting ([#19](https://github.com/Starmel/OpenSuperWhisper/issues/19))
-- [ ] Intel macOS compatibility ([#15](https://github.com/Starmel/OpenSuperWhisper/issues/15))
-- [ ] Agent mode ([#14](https://github.com/Starmel/OpenSuperWhisper/issues/14))
-- [x] Background app ([#8](https://github.com/Starmel/OpenSuperWhisper/issues/8))
-- [x] Support long-press single key audio recording ([#18](https://github.com/Starmel/OpenSuperWhisper/issues/18))
+- [ ] Custom dictionary / keyword boosting ([#19](https://github.com/karangudha/WhisperWise/issues/19))
+- [ ] Intel macOS compatibility ([#15](https://github.com/karangudha/WhisperWise/issues/15))
+- [ ] Agent mode ([#14](https://github.com/karangudha/WhisperWise/issues/14))
+- [x] Background app ([#8](https://github.com/karangudha/WhisperWise/issues/8))
+- [x] Support long-press single key audio recording ([#18](https://github.com/karangudha/WhisperWise/issues/18))
 
 ## License
 
-OpenSuperWhisper is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+WhisperWise is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
 ## Whisper Models
 

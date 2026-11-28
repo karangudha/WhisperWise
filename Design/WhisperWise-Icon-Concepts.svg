@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#171b2a"/><stop offset="1" stop-color="#090b12"/></linearGradient>
+ <linearGradient id="blue"><stop stop-color="#74e7ff"/><stop offset=".55" stop-color="#438dff"/><stop offset="1" stop-color="#965eff"/></linearGradient>
+ <linearGradient id="violet"><stop stop-color="#ff9bea"/><stop offset=".5" stop-color="#a878ff"/><stop offset="1" stop-color="#5d72ff"/></linearGradient>
+ <linearGradient id="mint"><stop stop-color="#a6ffe0"/><stop offset=".52" stop-color="#50d7c4"/><stop offset="1" stop-color="#448dff"/></linearGradient>
+ <filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000" flood-opacity=".5"/></filter>
+</defs>
+<rect width="1200" height="520" rx="32" fill="#0d1018"/>
+<text x="60" y="58" fill="#f5f7ff" font-family="system-ui,sans-serif" font-size="28" font-weight="700">WHISPERWISE · APP ICON CONCEPTS</text>
+<text x="60" y="88" fill="#8f98aa" font-family="system-ui,sans-serif" font-size="15">Three visual directions · recognizable at Dock size</text>
+<rect x="40" y="120" width="350" height="350" rx="28" fill="#171b25" stroke="#292f3d"/><rect x="425" y="120" width="350" height="350" rx="28" fill="#171b25" stroke="#292f3d"/><rect x="810" y="120" width="350" height="350" rx="28" fill="#171b25" stroke="#292f3d"/>
+<g filter="url(#s)"><rect x="130" y="155" width="170" height="170" rx="48" fill="url(#bg)" stroke="#353b4c" stroke-width="2"/><path d="M166 199q0-14 15-14h69q15 0 15 15v47q0 14-15 14h-32l-21 18v-18h-16q-15 0-15-14z" fill="none" stroke="url(#blue)" stroke-width="8" stroke-linejoin="round"/><path d="M181 224h8l9-14 11 29 12-22 8 7h17" fill="none" stroke="#f4f8ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="m264 176 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#b8f4ff"/></g>
+<text x="70" y="368" fill="#f4f6fb" font-family="system-ui,sans-serif" font-size="22" font-weight="700">01 · Wise Wave</text><text x="70" y="399" fill="#a7afbf" font-family="system-ui,sans-serif" font-size="15">Speech bubble + waveform + sparkle</text><text x="70" y="426" fill="#788397" font-family="system-ui,sans-serif" font-size="14">Friendly, clear, voice-related</text>
+<g filter="url(#s)"><rect x="515" y="155" width="170" height="170" rx="48" fill="url(#violet)"/><path d="m548 204 17 63 20-47 15 30 18-58 17 75 17-63" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M550 286h130" stroke="#fff" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/></g>
+<text x="455" y="368" fill="#f4f6fb" font-family="system-ui,sans-serif" font-size="22" font-weight="700">02 · Whisper W</text><text x="455" y="399" fill="#a7afbf" font-family="system-ui,sans-serif" font-size="15">A bold W drawn as an audio signal</text><text x="455" y="426" fill="#788397" font-family="system-ui,sans-serif" font-size="14">Minimal, distinctive, legible when tiny</text>
+<g filter="url(#s)"><rect x="900" y="155" width="170" height="170" rx="48" fill="url(#mint)"/><circle cx="985" cy="238" r="55" fill="#08131b" fill-opacity=".28"/><rect x="973" y="190" width="24" height="58" rx="12" fill="#fff"/><path d="M956 230v8a29 29 0 0 0 58 0v-8M985 267v16M971 283h28" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M925 239h8m104 0h8" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>
+<text x="840" y="368" fill="#f4f6fb" font-family="system-ui,sans-serif" font-size="22" font-weight="700">03 · Voice Orb</text><text x="840" y="399" fill="#a7afbf" font-family="system-ui,sans-serif" font-size="15">Microphone in a luminous gradient tile</text><text x="840" y="426" fill="#788397" font-family="system-ui,sans-serif" font-size="14">Polished, modern, macOS-friendly</text>
+</svg>
