@@ -98,6 +98,15 @@ final class AppPreferences {
     
     @UserDefault(key: "useAsianAutocorrect", defaultValue: true)
     var useAsianAutocorrect: Bool
+
+    @UserDefault(key: "isGrammarCoachEnabled", defaultValue: false)
+    var isGrammarCoachEnabled: Bool
+
+    @UserDefault(key: "grammarCoachModel", defaultValue: "mlx-community/Qwen2.5-1.5B-Instruct-4bit")
+    var grammarCoachModel: String
+
+    @UserDefault(key: "downloadedGrammarCoachModels", defaultValue: [String]())
+    var downloadedGrammarCoachModels: [String]
     
     @OptionalUserDefault(key: "selectedMicrophoneData")
     var selectedMicrophoneData: Data?
