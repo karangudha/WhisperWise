@@ -53,9 +53,87 @@ struct OpenSuperWhisperApp: App {
 
     init() {
         guard !Self.isRunningTests else { return }
+        AppIdentityMigration.migrateIfNeeded()
         _ = ShortcutManager.shared
         _ = MicrophoneService.shared
         WhisperModelManager.shared.ensureDefaultModelPresent()
+    }
+}
+
+@MainActor
+private enum AppIdentityMigration {
+    private static let previousBundleIdentifier = "ru.starmel.OpenSuperWhisper"
+
+    static func migrateIfNeeded() {
+        guard let bundleIdentifier = Bundle.main.bundleIdentifier,
+              bundleIdentifier != previousBundleIdentifier else { return }
+
+        migratePreferences(to: bundleIdentifier)
+        migrateApplicationSupport(to: bundleIdentifier)
+    }
+
+    private static func migratePreferences(to bundleIdentifier: String) {
+        let defaults = UserDefaults.standard
+        guard let previousDomain = defaults.persistentDomain(forName: previousBundleIdentifier) else { return }
+
+        var currentDomain = defaults.persistentDomain(forName: bundleIdentifier) ?? [:]
+        for (key, value) in previousDomain where currentDomain[key] == nil {
+            currentDomain[key] = value
+        }
+        migrateWhisperModelPath(in: &currentDomain, bundleIdentifier: bundleIdentifier)
+        defaults.setPersistentDomain(currentDomain, forName: bundleIdentifier)
+        print("[AppIdentity] Migrated preferences from \(previousBundleIdentifier) to \(bundleIdentifier)")
+    }
+
+    private static func migrateWhisperModelPath(in domain: inout [String: Any], bundleIdentifier: String) {
+        guard let supportDirectory = FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first else { return }
+
+        let oldModelsDirectory = supportDirectory
+            .appendingPathComponent(previousBundleIdentifier, isDirectory: true)
+            .appendingPathComponent("whisper-models", isDirectory: true)
+            .standardizedFileURL
+        let newModelsDirectory = supportDirectory
+            .appendingPathComponent(bundleIdentifier, isDirectory: true)
+            .appendingPathComponent("whisper-models", isDirectory: true)
+            .standardizedFileURL
+
+        for key in ["selectedWhisperModelPath", "selectedModelPath"] {
+            guard let path = domain[key] as? String else { continue }
+            let oldURL = URL(fileURLWithPath: path).standardizedFileURL
+            guard oldURL.path.hasPrefix(oldModelsDirectory.path + "/") else { continue }
+            let relativePath = oldURL.path.dropFirst(oldModelsDirectory.path.count + 1)
+            domain[key] = newModelsDirectory.appendingPathComponent(String(relativePath)).path
+        }
+    }
+
+    private static func migrateApplicationSupport(to bundleIdentifier: String) {
+        guard let supportDirectory = FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first else { return }
+
+        let fileManager = FileManager.default
+        let previousDirectory = supportDirectory.appendingPathComponent(previousBundleIdentifier, isDirectory: true)
+        let currentDirectory = supportDirectory.appendingPathComponent(bundleIdentifier, isDirectory: true)
+        guard fileManager.fileExists(atPath: previousDirectory.path) else { return }
+
+        do {
+            if fileManager.fileExists(atPath: currentDirectory.path) {
+                throw NSError(
+                    domain: "AppIdentityMigration",
+                    code: 1,
+                    userInfo: [NSLocalizedDescriptionKey: "Both old and new WhisperWise data folders exist. Existing data was left untouched at \(previousDirectory.path)."]
+                )
+            }
+            try fileManager.moveItem(at: previousDirectory, to: currentDirectory)
+            print("[AppIdentity] Migrated application data from \(previousDirectory.path) to \(currentDirectory.path)")
+        } catch {
+            print("[AppIdentity][Error] Data migration failed: \(error)")
+            AppErrorCenter.shared.report("Couldn’t migrate existing app data", error: error)
+        }
     }
 }
 
