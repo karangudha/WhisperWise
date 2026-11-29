@@ -16,4 +16,7 @@ option(BUILD_SHARED_LIBS "build shared libraries" OFF)
 add_compile_definitions(GGML_MATMUL_INT8=0)
 add_compile_options(-U__ARM_FEATURE_MATMUL_INT8)
 
+# Upstream ggml emits many intentional int64_t/size_t to int conversions on arm64.
+add_compile_options(-Wno-shorten-64-to-32)
+
 add_subdirectory(whisper.cpp)
