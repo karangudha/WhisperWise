@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<defs>
- <linearGradient id="graphite" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#1d1e23"/><stop offset="1" stop-color="#15161a"/></linearGradient>
- <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e2e3e6"/><stop offset="1" stop-color="#b7b9bf"/></linearGradient>
-</defs>
-<rect x="12" y="12" width="1000" height="1000" rx="255" fill="url(#graphite)" stroke="#42454c" stroke-width="10"/>
-<path d="M215 287 L305 689 Q316 737 341 689 L430 493 Q441 468 455 495 L516 628 Q532 660 548 624 L642 309 Q656 262 671 309 L730 535 Q742 581 762 540 L849 255" fill="none" stroke="url(#silver)" stroke-width="75" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
