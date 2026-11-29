@@ -144,6 +144,21 @@ class RecordingStore: ObservableObject {
                 }
             }
         }
+
+        migrator.registerMigration("v3_add_grammar_feedback") { db in
+            try db.create(table: "grammar_feedback") { t in
+                t.column("id", .text).primaryKey()
+                t.column("recording_id", .text).notNull()
+                    .references(Recording.databaseTableName, column: "id", onDelete: .cascade)
+                t.column("timestamp", .datetime).notNull()
+                t.column("original_text", .text).notNull()
+                t.column("corrected_text", .text).notNull()
+                t.column("positive_reinforcement", .text)
+                t.column("mistakes_json", .text).notNull()
+            }
+            try db.create(index: "idx_grammar_feedback_recording_id", on: "grammar_feedback", columns: ["recording_id"])
+            try db.create(index: "idx_grammar_feedback_timestamp", on: "grammar_feedback", columns: ["timestamp"])
+        }
         
         try migrator.migrate(dbQueue)
     }
@@ -162,6 +177,31 @@ class RecordingStore: ObservableObject {
                 .order(Recording.Columns.timestamp.desc)
                 .limit(limit, offset: offset)
                 .fetchAll(db)
+        }
+    }
+
+    nonisolated func saveGrammarFeedback(_ feedback: GrammarFeedbackRecord) async throws {
+        try await database().write { db in
+            try feedback.insert(db)
+        }
+    }
+
+    nonisolated func fetchGrammarFeedback(for recordingID: UUID) async throws -> GrammarFeedbackRecord? {
+        try await database().read { db in
+            try GrammarFeedbackRecord
+                .filter(Column("recording_id") == recordingID)
+                .fetchOne(db)
+        }
+    }
+
+    nonisolated func grammarRuleCounts() async throws -> [GrammarRuleCount] {
+        try await database().read { db in
+            try GrammarRuleCount.fetchAll(db, sql: """
+                SELECT json_extract(value, '$.rule_type') AS rule_type, COUNT(*) AS count
+                FROM grammar_feedback, json_each(grammar_feedback.mistakes_json)
+                GROUP BY rule_type
+                ORDER BY count DESC
+                """)
         }
     }
 

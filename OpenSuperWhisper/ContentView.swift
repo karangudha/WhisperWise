@@ -245,6 +245,16 @@ class ContentViewModel: ObservableObject {
                             self.recordings.insert(newRecording, at: 0)
                         }
 
+                        GrammarCoachService.dispatchIfEnabled(
+                            AppPreferences.shared.isGrammarCoachEnabled,
+                            recordingID: recordingId,
+                            text: text
+                        ) { id, text in
+                            Task.detached(priority: .utility) {
+                                await GrammarCoachService.shared.analyze(recordingID: id, text: text)
+                            }
+                        }
+
                         print("Transcription result: \(text)")
                     }
                 } catch {
@@ -768,6 +778,7 @@ struct RecordingRow: View {
     let onRegenerate: () -> Void
     @StateObject private var audioRecorder = AudioRecorder.shared
     @State private var showTranscription = false
+    @State private var showGrammarAnalysis = false
     @State private var isHovered = false
     @Environment(\.colorScheme) private var colorScheme
 
@@ -957,6 +968,20 @@ struct RecordingRow: View {
                 Spacer()
 
                 HStack(spacing: 16) {
+                    if recording.status == .completed && isHovered {
+                        Button {
+                            showGrammarAnalysis = true
+                        } label: {
+                            Image(systemName: "text.magnifyingglass")
+                                .font(.system(size: 18))
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .help("View grammar analysis")
+                        .accessibilityLabel("View grammar analysis")
+                        .transition(.opacity)
+                    }
+
                     if !isPending && recording.status != .failed && (isHovered || isPlaying) {
                         Button(action: {
                             if isPlaying {
@@ -1034,7 +1059,124 @@ struct RecordingRow: View {
         .onHover { hovering in
             isHovered = hovering
         }
+        .sheet(isPresented: $showGrammarAnalysis) {
+            GrammarAnalysisSheet(recordingID: recording.id, originalText: displayText)
+        }
         .padding(.vertical, 4)
+    }
+}
+
+private struct GrammarAnalysisSheet: View {
+    let recordingID: UUID
+    let originalText: String
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var feedback: GrammarFeedbackRecord?
+    @State private var mistakes: [GrammarMistakeItem] = []
+    @State private var isLoading = true
+    @State private var loadError: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("Grammar Analysis")
+                    .font(.title2.weight(.semibold))
+                Spacer()
+                Button("Close") {
+                    dismiss()
+                }
+                .keyboardShortcut(.cancelAction)
+            }
+
+            if isLoading {
+                ProgressView("Loading analysis…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let loadError {
+                ContentUnavailableView(
+                    "Couldn’t Load Analysis",
+                    systemImage: "exclamationmark.triangle",
+                    description: Text(loadError)
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let feedback {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        analysisSection("Original transcription", text: originalText)
+                        analysisSection("Corrected transcription", text: feedback.correctedText)
+
+                        if let reinforcement = feedback.positiveReinforcement,
+                           !reinforcement.isEmpty {
+                            analysisSection("What you did well", text: reinforcement)
+                        }
+
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Suggested improvements")
+                                .font(.headline)
+
+                            if mistakes.isEmpty {
+                                Text("No grammar issues found.")
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                ForEach(Array(mistakes.enumerated()), id: \.offset) { entry in
+                                    let mistake = entry.element
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text(mistake.ruleType.rawValue.replacingOccurrences(of: "_", with: " ").capitalized)
+                                            .font(.subheadline.weight(.semibold))
+                                        Text("\(mistake.originalSegment) → \(mistake.replacement)")
+                                        Text(mistake.explanation)
+                                            .foregroundStyle(.secondary)
+                                        if !mistake.naturalAlternative.isEmpty {
+                                            Text("Natural alternative: \(mistake.naturalAlternative)")
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    .padding(12)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                                }
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                ContentUnavailableView(
+                    "Analysis Not Available Yet",
+                    systemImage: "text.magnifyingglass",
+                    description: Text("Grammar analysis may still be running, or Grammar Coach may not have been enabled for this transcription.")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: 448, minHeight: 420)
+        .task { await loadFeedback() }
+    }
+
+    private func analysisSection(_ title: String, text: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.headline)
+            Text(text).textSelection(.enabled)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func loadFeedback() async {
+        do {
+            guard let saved = try await RecordingStore.shared.fetchGrammarFeedback(for: recordingID) else {
+                isLoading = false
+                return
+            }
+            feedback = saved
+            mistakes = try Self.decodeMistakes(from: saved.mistakesJSON)
+        } catch {
+            loadError = error.localizedDescription
+        }
+        isLoading = false
+    }
+
+    static func decodeMistakes(from json: String) throws -> [GrammarMistakeItem] {
+        try JSONDecoder().decode([GrammarMistakeItem].self, from: Data(json.utf8))
     }
 }
 

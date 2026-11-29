@@ -197,17 +197,38 @@ class SettingsViewModel: ObservableObject {
         }
     }
 
+    @Published var isGrammarCoachEnabled: Bool {
+        didSet {
+            AppPreferences.shared.isGrammarCoachEnabled = isGrammarCoachEnabled
+        }
+    }
+
+    @Published var grammarCoachModel: String {
+        didSet {
+            AppPreferences.shared.grammarCoachModel = grammarCoachModel
+            isGrammarCoachModelDownloaded = AppPreferences.shared.downloadedGrammarCoachModels.contains(grammarCoachModel)
+        }
+    }
+
+    @Published var isGrammarCoachModelDownloaded = false
+    @Published var isDownloadingGrammarCoachModel = false
+    @Published var grammarCoachModelDownloadProgress = 0.0
+
     private let downloadWhisper: (URL, String, @escaping (Double) -> Void) async throws -> Void
 
     private let downloadFluid: (AsrModelVersion, ProgressHandler?) async throws -> AsrModels
+    private let downloadGrammarCoach: (String, @escaping @Sendable (Progress) -> Void) async throws -> Void
 
     init(downloadWhisper: @escaping (URL, String, @escaping (Double) -> Void) async throws -> Void = {
         try await WhisperModelManager.shared.downloadModel(url: $0, name: $1, progressCallback: $2)
     }, downloadFluid: @escaping (AsrModelVersion, ProgressHandler?) async throws -> AsrModels = {
         try await AsrModels.downloadAndLoad(version: $0, progressHandler: $1)
+    }, downloadGrammarCoach: @escaping (String, @escaping @Sendable (Progress) -> Void) async throws -> Void = { modelID, progress in
+        try await MLXLLMRunner.shared.downloadModel(modelID: modelID, progress: progress)
     }) {
         self.downloadFluid = downloadFluid
         self.downloadWhisper = downloadWhisper
+        self.downloadGrammarCoach = downloadGrammarCoach
         let prefs = AppPreferences.shared
         self.selectedEngine = prefs.selectedEngine
         self.fluidAudioModelVersion = prefs.fluidAudioModelVersion
@@ -230,6 +251,9 @@ class SettingsViewModel: ObservableObject {
         self.addSpaceAfterSentence = prefs.addSpaceAfterSentence
         self.autoCopyToClipboard = prefs.autoCopyToClipboard
         self.autoPasteTranscription = prefs.autoPasteTranscription
+        self.isGrammarCoachEnabled = prefs.isGrammarCoachEnabled
+        self.grammarCoachModel = prefs.grammarCoachModel
+        self.isGrammarCoachModelDownloaded = prefs.downloadedGrammarCoachModels.contains(prefs.grammarCoachModel)
 
         if let savedPath = prefs.selectedWhisperModelPath ?? prefs.selectedModelPath {
             self.selectedModelURL = URL(fileURLWithPath: savedPath)
@@ -390,6 +414,40 @@ class SettingsViewModel: ObservableObject {
         isDownloading = false
         downloadingModelName = nil
         downloadProgress = 0.0
+    }
+
+    @MainActor
+    func downloadGrammarCoachModel() async throws {
+        guard !isDownloadingGrammarCoachModel else { return }
+        let modelID = grammarCoachModel
+        print("[GrammarCoach][Settings] User requested model download: \(modelID)")
+        isDownloadingGrammarCoachModel = true
+        grammarCoachModelDownloadProgress = 0
+        defer { isDownloadingGrammarCoachModel = false }
+
+        do {
+            try await downloadGrammarCoach(modelID) { [weak self] progress in
+                let fraction = progress.fractionCompleted
+                print("[GrammarCoach][Settings] Download progress for \(modelID): \(fraction)")
+                Task { @MainActor [weak self] in
+                    guard let self,
+                          self.isDownloadingGrammarCoachModel,
+                          self.grammarCoachModel == modelID else { return }
+                    self.grammarCoachModelDownloadProgress = fraction
+                }
+            }
+            var downloadedModels = AppPreferences.shared.downloadedGrammarCoachModels
+            if !downloadedModels.contains(modelID) {
+                downloadedModels.append(modelID)
+                AppPreferences.shared.downloadedGrammarCoachModels = downloadedModels
+            }
+            isGrammarCoachModelDownloaded = true
+            grammarCoachModelDownloadProgress = 1
+            print("[GrammarCoach][Settings] Model is ready: \(modelID)")
+        } catch {
+            print("[GrammarCoach][Settings][Error] Model download/setup failed for \(modelID): \(error)")
+            throw error
+        }
     }
     
     @MainActor
@@ -679,6 +737,8 @@ struct SettingsView: View {
     @StateObject private var viewModel = SettingsViewModel()
     @StateObject private var permissionsManager = PermissionsManager()
     @Environment(\.dismiss) var dismiss
+    @State private var showGrammarCoachDownloadError = false
+    @State private var grammarCoachDownloadError = ""
     @State private var isRecordingNewShortcut = false
     @State private var selectedTab = 0
     @State private var previousModelURL: URL?
@@ -733,7 +793,7 @@ struct SettingsView: View {
                 
                 Spacer()
                 
-                Link(destination: URL(string: "https://github.com/Starmel/OpenSuperWhisper")!) {
+                Link(destination: URL(string: "https://github.com/karangudha/WhisperWise")!) {
                     HStack(spacing: 4) {
                         Image(systemName: "star")
                             .font(.system(size: 10))
@@ -965,6 +1025,73 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(.controlBackgroundColor).opacity(0.3))
                 .cornerRadius(12)
+
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Grammar Coach")
+                        .font(.headline)
+                        .foregroundColor(.primary)
+
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Analyze Dictation")
+                                .font(.subheadline)
+                            Text("Runs a local model after text is pasted.")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        Toggle("", isOn: $viewModel.isGrammarCoachEnabled)
+                            .toggleStyle(SwitchToggleStyle(tint: Color.accentColor))
+                            .labelsHidden()
+                    }
+
+                    Picker("Local Model", selection: $viewModel.grammarCoachModel) {
+                        Text("Qwen 2.5 1.5B (faster)")
+                            .tag("mlx-community/Qwen2.5-1.5B-Instruct-4bit")
+                        Text("Qwen 2.5 3B (more capable)")
+                            .tag("mlx-community/Qwen2.5-3B-Instruct-4bit")
+                    }
+                    .pickerStyle(.menu)
+                    .disabled(viewModel.isDownloadingGrammarCoachModel)
+
+                    if viewModel.isDownloadingGrammarCoachModel {
+                        ProgressView(value: viewModel.grammarCoachModelDownloadProgress)
+                        Text("Downloading and setting up model… \(Int(viewModel.grammarCoachModelDownloadProgress * 100))%")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    } else if viewModel.isGrammarCoachModelDownloaded {
+                        Label("Selected model is ready", systemImage: "checkmark.circle.fill")
+                            .font(.caption)
+                            .foregroundColor(.green)
+                    } else {
+                        Label("Grammar will not be checked until this model is downloaded.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundColor(.orange)
+                        Button {
+                            Task {
+                                do {
+                                    try await viewModel.downloadGrammarCoachModel()
+                                } catch {
+                                    grammarCoachDownloadError = error.localizedDescription
+                                    showGrammarCoachDownloadError = true
+                                }
+                            }
+                        } label: {
+                            Label("Download Model", systemImage: "arrow.down.circle")
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(viewModel.isDownloading)
+                    }
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.controlBackgroundColor).opacity(0.3))
+                .cornerRadius(12)
+                .alert("Grammar Model Setup Failed", isPresented: $showGrammarCoachDownloadError) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(grammarCoachDownloadError)
+                }
 
                 // Clipboard & Paste
                 VStack(alignment: .leading, spacing: 16) {

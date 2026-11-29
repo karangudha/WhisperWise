@@ -278,6 +278,15 @@ class IndicatorViewModel: ObservableObject {
                     try Task.checkCancellation()
                     guard self.decodingSessionID == sessionID else { throw CancellationError() }
                     insertText(text)
+                    GrammarCoachService.dispatchIfEnabled(
+                        AppPreferences.shared.isGrammarCoachEnabled,
+                        recordingID: recordingId,
+                        text: text
+                    ) { id, text in
+                        Task.detached(priority: .utility) {
+                            await GrammarCoachService.shared.analyze(recordingID: id, text: text)
+                        }
+                    }
                     print("Transcription result: \(text)")
                 }
             } catch is CancellationError {
