@@ -316,6 +316,52 @@ struct ContentView: View {
     @State private var debouncedSearchText = ""
     @State private var showDeleteConfirmation = false
     @State private var searchTask: Task<Void, Never>? = nil
+    @State private var showWeeklyTranscripts = false
+    @State private var weeklyRecordings: [Recording] = []
+    @State private var hasLoadedWeeklyRecordings = false
+    @State private var showWeeklyReadyNotice = false
+
+    private var visibleRecordings: [Recording] {
+        showWeeklyTranscripts ? weeklyRecordings : viewModel.recordings
+    }
+
+    private var completedWeeklyRecordings: [Recording] {
+        weeklyRecordings.filter {
+            $0.status == .completed && !$0.transcription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+
+    private func loadWeeklyRecordings() {
+        let now = Date()
+        let start = Calendar.current.date(byAdding: .day, value: -7, to: now) ?? now.addingTimeInterval(-7 * 24 * 60 * 60)
+        Task {
+            do {
+                let result = try await viewModel.recordingStore.fetchRecordings(from: start, to: now)
+                await MainActor.run {
+                    let hadPending = weeklyRecordings.contains(where: \.isPending)
+                    weeklyRecordings = result
+                    if hasLoadedWeeklyRecordings && hadPending && !result.contains(where: \.isPending) {
+                        showWeeklyReadyNotice = true
+                    }
+                    hasLoadedWeeklyRecordings = true
+                }
+            } catch {
+                await MainActor.run {
+                    errors.report("Weekly transcripts could not be loaded", message: error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    private func copyWeeklyTranscripts() {
+        let text = completedWeeklyRecordings
+            .map { recording in
+                "\(recording.timestamp.formatted(date: .long, time: .shortened))\n\(recording.transcription)"
+            }
+            .joined(separator: "\n\n")
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
 
     private var currentShortcutDescription: String {
         let mouseButton = MouseButton(rawValue: AppPreferences.shared.mouseButtonHotkey) ?? .none
@@ -395,10 +441,59 @@ struct ContentView: View {
                     .cornerRadius(20)
                     .padding([.horizontal, .top])
 
+                    HStack(spacing: 8) {
+                        Picker("Transcript range", selection: $showWeeklyTranscripts) {
+                            Text("All").tag(false)
+                            Text("This week").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .onChange(of: showWeeklyTranscripts) { _, isWeekly in
+                            if isWeekly { loadWeeklyRecordings() }
+                        }
+
+                        if showWeeklyTranscripts {
+                            Button(action: copyWeeklyTranscripts) {
+                                Label("Copy all", systemImage: "doc.on.doc")
+                                    .labelStyle(.titleAndIcon)
+                                    .font(.caption.weight(.medium))
+                                    .lineLimit(1)
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(completedWeeklyRecordings.isEmpty)
+                            .help("Copy this week's raw transcripts")
+                        }
+                    }
+                    .padding(.horizontal)
+                    .padding(.top, 10)
+
+                    if showWeeklyTranscripts && showWeeklyReadyNotice {
+                        HStack {
+                            Label("This week's transcripts are ready", systemImage: "checkmark.circle.fill")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Button("Dismiss") { showWeeklyReadyNotice = false }
+                                .font(.caption)
+                                .buttonStyle(.plain)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.horizontal)
+                        .padding(.top, 8)
+                    }
+
                     ScrollView(showsIndicators: false) {
-                        if viewModel.recordings.isEmpty {
+                        if visibleRecordings.isEmpty {
                             VStack(spacing: 16) {
-                                if !debouncedSearchText.isEmpty {
+                                if showWeeklyTranscripts {
+                                    Image(systemName: "calendar")
+                                        .font(.system(size: 40))
+                                        .foregroundColor(.secondary)
+                                        .padding(.top, 40)
+                                    Text("No transcripts this week")
+                                        .font(.headline)
+                                        .foregroundColor(.secondary)
+                                } else if !debouncedSearchText.isEmpty {
                                     // Show "no results" for search
                                     Image(systemName: "magnifyingglass")
                                         .font(.system(size: 40))
@@ -463,7 +558,7 @@ struct ContentView: View {
                             .frame(maxWidth: .infinity)
                         } else {
                             LazyVStack(spacing: 8) {
-                                ForEach(viewModel.recordings) { recording in
+                                ForEach(visibleRecordings) { recording in
                                     RecordingRow(
                                         recording: recording,
                                         searchQuery: debouncedSearchText,
@@ -478,7 +573,7 @@ struct ContentView: View {
                                     )
                                     .id(recording.id)
                                     .onAppear {
-                                        if recording.id == viewModel.recordings.last?.id {
+                                        if !showWeeklyTranscripts && recording.id == viewModel.recordings.last?.id {
                                             viewModel.loadMore()
                                         }
                                     }
@@ -494,7 +589,7 @@ struct ContentView: View {
                             .padding(.top, 16)
                         }
                     }
-                    .animation(.easeInOut(duration: 0.2), value: viewModel.recordings.count)
+                    .animation(.easeInOut(duration: 0.2), value: visibleRecordings.count)
                     .animation(.easeInOut(duration: 0.2), value: debouncedSearchText.isEmpty)
                     .overlay(alignment: .top) {
                         Rectangle()
@@ -625,6 +720,7 @@ struct ContentView: View {
         .background(ThemePalette.windowBackground(colorScheme))
         .onAppear {
             viewModel.loadInitialData()
+            loadWeeklyRecordings()
         }
         .onReceive(NotificationCenter.default.publisher(for: RecordingStore.recordingProgressDidUpdateNotification)) { notification in
             guard let userInfo = notification.userInfo,
@@ -642,9 +738,11 @@ struct ContentView: View {
                 status: status,
                 isRegeneration: isRegeneration
             )
+            if status == .completed || status == .failed { loadWeeklyRecordings() }
         }
         .onReceive(NotificationCenter.default.publisher(for: RecordingStore.recordingsDidUpdateNotification)) { _ in
             viewModel.loadInitialData()
+            loadWeeklyRecordings()
         }
         .overlay {
             let isPermissionsGranted = permissionsManager.isMicrophonePermissionGranted
