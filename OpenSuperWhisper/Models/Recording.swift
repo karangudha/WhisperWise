@@ -165,6 +165,15 @@ class RecordingStore: ObservableObject {
         }
     }
 
+    nonisolated func fetchRecordings(from startDate: Date, to endDate: Date) async throws -> [Recording] {
+        try await database().read { db in
+            try Recording
+                .filter(Recording.Columns.timestamp >= startDate && Recording.Columns.timestamp < endDate)
+                .order(Recording.Columns.timestamp.desc)
+                .fetchAll(db)
+        }
+    }
+
     func getPendingRecordings() throws -> [Recording] {
         return try database().read { db in
             try Recording
